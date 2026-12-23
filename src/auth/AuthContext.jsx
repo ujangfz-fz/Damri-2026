@@ -14,12 +14,13 @@ export function AuthProvider({ children }) {
       if (!alive) return;
       setSession(data.session);
       if (data.session?.user) await loadProfile(data.session.user.id);
-      setLoading(false);
+      if (alive) setLoading(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, next) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      if (next?.user) await loadProfile(next.user.id);
-      else setProfile(null);
+      if (next?.user) {
+        window.setTimeout(() => { if (alive) loadProfile(next.user.id); }, 0);
+      } else setProfile(null);
       setLoading(false);
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
