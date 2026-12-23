@@ -13,7 +13,7 @@ Frontend telah dipindahkan ke React modular dengan React Router. Modul yang ters
 - Pemilihan metode pembayaran dan ringkasan e-tiket.
 - Portal penjualan agen yang menggunakan data rute/jadwal/tarif yang sama.
 - Login dan registrasi pelanggan melalui Supabase Auth.
-- Halaman administrasi untuk bus, rute, jadwal, tarif, dan akun.
+- Halaman administrasi untuk bus, rute, jadwal, tarif, akun, data penumpang, dan laporan pembayaran.
 
 ## Status transaksi saat ini
 
@@ -21,6 +21,7 @@ Frontend telah dipindahkan ke React modular dengan React Router. Modul yang ters
 - Kursi ditahan secara atomik per jadwal/nomor kursi selama 15 menit. Constraint unik dan penguncian baris jadwal mencegah dua transaksi mengambil kursi yang sama.
 - Halaman kursi membaca kursi ditahan/terjual dari Supabase dan memperbarui tampilan secara berkala.
 - Data penumpang dan pembayaran disimpan di database; data identitas penumpang tidak disimpan ke localStorage.
+- Panel admin memiliki daftar penumpang dan laporan transaksi; pendapatan dihitung hanya dari pembayaran berstatus lunas (500 transaksi terbaru).
 - Pembayaran masih berstatus menunggu. Payment gateway/webhook resmi, pengesahan pembayaran, QR validasi tiket, dan laporan pendapatan belum selesai.
 
 **Penting:** kode pemesanan yang dihasilkan saat ini adalah bukti booking sementara, bukan tiket sah untuk naik bus. Kursi tertahan maksimal 15 menit sampai pembayaran diverifikasi. Jangan menandai pembayaran lunas secara manual melalui browser.
