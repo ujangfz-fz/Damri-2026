@@ -13,15 +13,18 @@
 - [x] Responsive layout desktop/mobile.
 - [x] CI build workflow.
 
-## Transaksi backend — pekerjaan berikutnya
-- [ ] Booking database atomik dan relasi passengers.
-- [ ] Penguncian kursi dengan masa kedaluwarsa dan pencegahan double booking.
+## Transaksi backend
+- [x] Booking database atomik melalui RPC dan relasi passengers.
+- [x] Penguncian kursi 15 menit dengan constraint unik dan pencegahan double booking.
+- [x] Pembacaan status kursi dari database pada halaman pemilihan kursi.
+- [x] Data penumpang tidak lagi disimpan ke localStorage.
+- [ ] Uji concurrency dan end-to-end pada akun customer/agent/admin.
 - [ ] Integrasi payment gateway dan webhook terverifikasi.
 - [ ] Pembuatan e-ticket/QR validasi server-side.
 - [ ] Laporan pendapatan berdasarkan pembayaran lunas.
 - [ ] Uji end-to-end role customer, agent, admin.
 
-## Deployment
-- [ ] Hubungkan branch kerja ke project Vercel.
+## Deployment (ditunda sesuai arahan)
+- [ ] Hubungkan branch kerja ke project Vercel setelah transaksi dan pengujian selesai.
 - [ ] Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY pada environment Vercel.
-- [ ] Jalankan deployment preview dan uji browser sebelum merge ke main.
+- [ ] Jalankan deployment preview dan uji browser sebelum rilis.
