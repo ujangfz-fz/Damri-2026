@@ -3,8 +3,18 @@ const KEY = 'damri2026_booking_v1';
 const BookingContext = createContext(null);
 const empty = { search: { origin:'', destination:'', date:new Date().toISOString().slice(0,10), passengers:1 }, schedule:null, bus:null, route:null, fare:0, seats:[], passengers:[], paymentMethod:'', booking:null, channel:'web' };
 export function BookingProvider({children}) {
-  const [draft,setDraft] = useState(() => { try { return {...empty,...JSON.parse(localStorage.getItem(KEY)||'{}')}; } catch { return empty; } });
-  useEffect(()=>{ localStorage.setItem(KEY,JSON.stringify(draft)); },[draft]);
+  const [draft,setDraft] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY)||'{}');
+      return {...empty,...saved,passengers:[],booking:null};
+    } catch { return empty; }
+  });
+  // Keep only non-sensitive trip selections in browser storage. Passenger identity/contact data
+  // and booking details stay in memory and are reloaded from Supabase when needed.
+  useEffect(()=>{
+    const {passengers,booking,...safeDraft}=draft;
+    localStorage.setItem(KEY,JSON.stringify({...safeDraft,passengers:[],booking:null}));
+  },[draft]);
   const api = useMemo(()=>({
     draft,
     update:(patch)=>setDraft(prev=>({...prev,...patch})),
