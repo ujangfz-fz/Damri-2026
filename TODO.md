@@ -18,6 +18,7 @@
 - [x] Penguncian kursi 15 menit dengan constraint unik dan pencegahan double booking.
 - [x] Pembacaan status kursi dari database pada halaman pemilihan kursi.
 - [x] Data penumpang tidak lagi disimpan ke localStorage.
+- [x] Halaman admin untuk manajemen penumpang dan laporan pembayaran (pendapatan hanya menghitung transaksi paid).
 - [ ] Uji concurrency dan end-to-end pada akun customer/agent/admin.
 - [ ] Integrasi payment gateway dan webhook terverifikasi.
 - [ ] Pembuatan e-ticket/QR validasi server-side.
