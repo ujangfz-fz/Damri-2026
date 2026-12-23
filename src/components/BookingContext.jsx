@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 const KEY = 'damri2026_booking_v1';
 const BookingContext = createContext(null);
-const empty = { search: { origin:'', destination:'', date:new Date().toISOString().slice(0,10), passengers:1 }, schedule:null, bus:null, route:null, fare:0, seats:[], passengers:[], paymentMethod:'', booking:null, channel:'web' };
+const empty = { search: { origin:'', destination:'', date:new Date().toISOString().slice(0,10), passengers:1 }, schedule:null, bus:null, route:null, fare:0, seats:[], passengers:[], paymentMethod:'', booking:null, bookingId:null, channel:'web' };
 export function BookingProvider({children}) {
   const [draft,setDraft] = useState(() => {
     try {
