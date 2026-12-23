@@ -19,6 +19,7 @@
 - [x] Pembacaan status kursi dari database pada halaman pemilihan kursi.
 - [x] Data penumpang tidak lagi disimpan ke localStorage.
 - [x] Halaman admin untuk manajemen penumpang dan laporan pembayaran (pendapatan hanya menghitung transaksi paid).
+- [x] RLS: agen hanya dapat mengakses transaksi miliknya dan tidak dapat mengubah master data atau status pembayaran.
 - [ ] Uji concurrency dan end-to-end pada akun customer/agent/admin.
 - [ ] Integrasi payment gateway dan webhook terverifikasi.
 - [ ] Pembuatan e-ticket/QR validasi server-side.
