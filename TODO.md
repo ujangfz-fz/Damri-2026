@@ -1,19 +1,27 @@
-# TODO - Kursi Layout 1A/1B/1C/1D
+# Status Pekerjaan DAMRI-2026
 
-## Plan
-- Update seat layout + occupancy by class (Ekonomi 42 seat, Bisnis 36 seat, Executive 30 seat)
-- Render kursi jadi: 2 kiri | lorong | 2 kanan
-- Rubah penomoran jadi: baris bernomor 1..N dan kolom A-D (kiri A,B; kanan C,D)
-- Pastikan state.selectedSeats menyimpan label kursi (string) dan tetap konsisten ke halaman penumpang / pembayaran / eticket.
+## Frontend React — selesai migrasi awal
+- [x] Vite + React + React Router.
+- [x] Login dan registrasi pelanggan melalui Supabase Auth.
+- [x] Layout navigasi modular dan proteksi halaman berdasarkan role.
+- [x] Beranda, pencarian, hasil bus, filter, dan pembacaan rute/jadwal/tarif Supabase.
+- [x] Pemilihan kursi dengan pola 2 | lorong | 2.
+- [x] Form data multi-penumpang.
+- [x] Pilihan metode pembayaran dan ringkasan e-tiket dengan status menunggu.
+- [x] Portal penjualan agen berbagi data rute, jadwal, dan tarif.
+- [x] Admin untuk master bus, rute, jadwal, tarif, dan user.
+- [x] Responsive layout desktop/mobile.
+- [x] CI build workflow.
 
-## Steps
-1) Cek & revisi `shared/sampleData.js` agar seatLayout per kelas (ekonomi/bisnis/executive) tersedia termasuk occupied.
-2) Ubah `pages/kursi.html`:
-   - Ambil seatLayout sesuai `state.selectedBus.kelas`
-   - Render grid per baris dengan 2 kiri + 2 kanan, sisipkan lorong (spacer)
-   - Label kursi: `${rowIndex}${letter}` (A,B kiri; C,D kanan)
-   - Occupied check & selectedSeatsText pakai label string.
-3) (Opsional) Pastikan tidak ada parsing angka seat di halaman lain (cek cepat via search manual/grep bila tool tersedia).
-4) Test flow:
-   - pilih bus -> kursi -> select kursi -> lanjut penumpang -> pembayaran -> eticket (tampilkan kursi).
+## Transaksi backend — pekerjaan berikutnya
+- [ ] Booking database atomik dan relasi passengers.
+- [ ] Penguncian kursi dengan masa kedaluwarsa dan pencegahan double booking.
+- [ ] Integrasi payment gateway dan webhook terverifikasi.
+- [ ] Pembuatan e-ticket/QR validasi server-side.
+- [ ] Laporan pendapatan berdasarkan pembayaran lunas.
+- [ ] Uji end-to-end role customer, agent, admin.
 
+## Deployment
+- [ ] Hubungkan branch kerja ke project Vercel.
+- [ ] Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY pada environment Vercel.
+- [ ] Jalankan deployment preview dan uji browser sebelum merge ke main.
