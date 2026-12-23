@@ -1,6 +1,6 @@
 # DAMRI-2026
 
-Aplikasi pemesanan tiket bus yang sedang dimigrasikan dari HTML/JavaScript statis ke React + Vite dengan Supabase sebagai backend dan Vercel sebagai target hosting.
+Aplikasi pemesanan tiket bus berbasis React + Vite dengan Supabase sebagai backend. Deployment ditunda sampai fungsi transaksi dan pengujian selesai.
 
 ## Frontend
 
@@ -15,17 +15,15 @@ Frontend telah dipindahkan ke React modular dengan React Router. Modul yang ters
 - Login dan registrasi pelanggan melalui Supabase Auth.
 - Halaman administrasi untuk bus, rute, jadwal, tarif, dan akun.
 
-## Status integrasi yang perlu diperhatikan
+## Status transaksi saat ini
 
-Migrasi tampilan dan navigasi frontend selesai pada branch `rebuild/vercel-supabase-foundation`. Halaman HTML statis lama dan helper localStorage/sample data yang tidak lagi digunakan sudah dihapus dari branch migrasi. Namun beberapa fungsi transaksi masih berupa tahap frontend dan **belum boleh dianggap transaksi operasional**:
+- Booking dibuat melalui RPC `create_booking` dalam satu transaksi database; harga dihitung ulang dari tarif aktif di database, bukan mempercayai harga browser.
+- Kursi ditahan secara atomik per jadwal/nomor kursi selama 15 menit. Constraint unik dan penguncian baris jadwal mencegah dua transaksi mengambil kursi yang sama.
+- Halaman kursi membaca kursi ditahan/terjual dari Supabase dan memperbarui tampilan secara berkala.
+- Data penumpang dan pembayaran disimpan di database; data identitas penumpang tidak disimpan ke localStorage.
+- Pembayaran masih berstatus menunggu. Payment gateway/webhook resmi, pengesahan pembayaran, QR validasi tiket, dan laporan pendapatan belum selesai.
 
-- Status kursi terisi belum dibaca dari transaksi/booking aktif dan belum memakai penguncian kursi real-time.
-- Data penumpang dan draft pemesanan masih disimpan di browser, belum dibuat sebagai booking database.
-- Payment gateway belum dihubungkan; konfirmasi pada frontend hanya menghasilkan ringkasan berstatus menunggu pembayaran.
-- QR tiket belum menjadi QR validasi backend.
-- Laporan pendapatan perlu disambungkan ke transaksi yang benar-benar lunas.
-
-Jangan gunakan e-tiket frontend ini sebagai bukti perjalanan sampai alur booking, seat locking, verifikasi pembayaran, dan validasi tiket di backend selesai.
+**Penting:** kode pemesanan yang dihasilkan saat ini adalah bukti booking sementara, bukan tiket sah untuk naik bus. Kursi tertahan maksimal 15 menit sampai pembayaran diverifikasi. Jangan menandai pembayaran lunas secara manual melalui browser.
 
 ## Supabase
 
@@ -70,6 +68,6 @@ Build output Vite: `dist`. Konfigurasi SPA fallback Vercel ada di `vercel.json`.
 
 ## Branch kerja
 
-`rebuild/vercel-supabase-foundation`
+`feature/booking-transactions`
 
-Branch ini terpisah dari `main`; perubahan belum digabungkan ke branch produksi.
+Branch ini memuat pekerjaan transaksi lanjutan. Perubahan transaksi belum digabungkan ke `main`. Deployment sengaja ditunda sampai pengujian selesai.
