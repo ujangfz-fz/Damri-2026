@@ -1,33 +1,39 @@
 # DAMRI-2026
 
-Aplikasi pemesanan dan penjualan tiket bus berbasis Vercel + Supabase.
+Aplikasi pemesanan tiket bus yang sedang dimigrasikan dari HTML/JavaScript statis ke React + Vite dengan Supabase sebagai backend dan Vercel sebagai target hosting.
 
-## Stack
-- React + Vite (deployment di Vercel)
-- Supabase PostgreSQL + Auth + Row Level Security
-- GitHub sebagai source control
+## Frontend
 
-## Project Supabase
-- Project ref: `arfazwllxmmbaoimuulv`
-- Project URL: `https://arfazwllxmmbaoimuulv.supabase.co`
-- Wilayah database: `eu-west-1`
+Frontend telah dipindahkan ke React modular dengan React Router. Modul yang tersedia:
 
-Skema fondasi telah diterapkan pada project ini. Riwayat migrasi:
-- `20261223094349_damri_2026_core_foundation`
-- `20261223094421_secure_role_helpers_and_rls`
-- `20261223094433_optimize_staff_rls_policies`
+- Beranda dan pencarian rute/tanggal/jumlah penumpang.
+- Daftar jadwal bus dari Supabase, filter kelas/fasilitas/harga, serta tarif berdasarkan rute, kelas, dan masa berlaku.
+- Pemilihan kursi dengan susunan 2 | lorong | 2.
+- Form data untuk setiap penumpang.
+- Pemilihan metode pembayaran dan ringkasan e-tiket.
+- Portal penjualan agen yang menggunakan data rute/jadwal/tarif yang sama.
+- Login dan registrasi pelanggan melalui Supabase Auth.
+- Halaman administrasi untuk bus, rute, jadwal, tarif, dan akun.
 
-## Environment Variables Vercel
-Atur untuk Development, Preview, dan Production:
-- `VITE_SUPABASE_URL=https://arfazwllxmmbaoimuulv.supabase.co`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`: ambil publishable key dari Supabase → Project Settings → API Keys.
+## Status integrasi yang perlu diperhatikan
 
-Kode masih mendukung `VITE_SUPABASE_ANON_KEY` untuk kompatibilitas lama. Jangan pernah memasukkan `service_role` key atau secret key ke browser, GitHub, atau variabel yang diawali `VITE_`.
+Migrasi tampilan dan navigasi frontend selesai pada branch `rebuild/vercel-supabase-foundation`. Namun beberapa fungsi transaksi masih berupa tahap frontend dan **belum boleh dianggap transaksi operasional**:
 
-## Menyiapkan admin
-1. Buat user admin melalui Supabase → Authentication → Users.
-2. Ambil UUID user tersebut.
-3. Jalankan SQL berikut di SQL Editor:
+- Status kursi terisi belum dibaca dari transaksi/booking aktif dan belum memakai penguncian kursi real-time.
+- Data penumpang dan draft pemesanan masih disimpan di browser, belum dibuat sebagai booking database.
+- Payment gateway belum dihubungkan; konfirmasi pada frontend hanya menghasilkan ringkasan berstatus menunggu pembayaran.
+- QR tiket belum menjadi QR validasi backend.
+- Laporan pendapatan perlu disambungkan ke transaksi yang benar-benar lunas.
+
+Jangan gunakan e-tiket frontend ini sebagai bukti perjalanan sampai alur booking, seat locking, verifikasi pembayaran, dan validasi tiket di backend selesai.
+
+## Supabase
+
+Project: `arfazwllxmmbaoimuulv`  
+URL: `https://arfazwllxmmbaoimuulv.supabase.co`  
+Region: `eu-west-1`
+
+Migration SQL berada di `supabase/migrations/`. RLS diaktifkan pada tabel inti. Pembuatan admin dilakukan melalui Supabase Auth, lalu role profil diubah secara manual oleh pemilik project:
 
 ```sql
 update public.profiles
@@ -35,18 +41,35 @@ set role = 'admin', active = true
 where id = 'UUID_USER_ADMIN';
 ```
 
-Akun baru otomatis mendapat role `customer`. Jangan memberi akses untuk mengubah role sendiri dari browser.
+## Environment Variables
 
-## Deploy ke Vercel
-1. Import repository GitHub ke Vercel.
-2. Pilih branch pengerjaan `rebuild/vercel-supabase-foundation` untuk Preview.
-3. Build command: `npm run build`.
-4. Output directory: `dist`.
-5. Tambahkan environment variables di atas, lalu deploy.
-6. Setelah domain Vercel tersedia, tambahkan domain itu pada Supabase → Authentication → URL Configuration (Site URL dan Redirect URLs).
+Atur pada Vercel Project Settings → Environment Variables:
 
-## Keamanan dan status fitur
-- Semua tabel inti memakai RLS. Helper otorisasi ditempatkan di schema `private` dan tidak diekspos lewat Data API.
-- Pemeriksaan Supabase Security/Performance/Health Advisor setelah hardening RLS: tidak ada temuan warning atau critical.
-- Modul transaksi, penguncian kursi atomik, pembayaran gateway, dan laporan masih perlu diselesaikan sebelum operasional produksi.
-- Pembayaran online belum aktif sampai payment gateway, secret key server-side, callback/webhook, dan verifikasi provider dikonfigurasi.
+```env
+VITE_SUPABASE_URL=https://arfazwllxmmbaoimuulv.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
+
+Gunakan publishable key Supabase. Jangan pernah memasukkan service role key ke frontend.
+
+## Menjalankan lokal
+
+```bash
+npm install
+npm run dev
+```
+
+Build produksi:
+
+```bash
+npm run build
+npm run preview
+```
+
+Build output Vite: `dist`. Konfigurasi SPA fallback Vercel ada di `vercel.json`.
+
+## Branch kerja
+
+`rebuild/vercel-supabase-foundation`
+
+Branch ini terpisah dari `main`; perubahan belum digabungkan ke branch produksi.
