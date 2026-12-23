@@ -17,7 +17,7 @@ Frontend telah dipindahkan ke React modular dengan React Router. Modul yang ters
 
 ## Status integrasi yang perlu diperhatikan
 
-Migrasi tampilan dan navigasi frontend selesai pada branch `rebuild/vercel-supabase-foundation`. Namun beberapa fungsi transaksi masih berupa tahap frontend dan **belum boleh dianggap transaksi operasional**:
+Migrasi tampilan dan navigasi frontend selesai pada branch `rebuild/vercel-supabase-foundation`. Halaman HTML statis lama dan helper localStorage/sample data yang tidak lagi digunakan sudah dihapus dari branch migrasi. Namun beberapa fungsi transaksi masih berupa tahap frontend dan **belum boleh dianggap transaksi operasional**:
 
 - Status kursi terisi belum dibaca dari transaksi/booking aktif dan belum memakai penguncian kursi real-time.
 - Data penumpang dan draft pemesanan masih disimpan di browser, belum dibuat sebagai booking database.
