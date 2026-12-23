@@ -22,7 +22,8 @@ Frontend telah dipindahkan ke React modular dengan React Router. Modul yang ters
 - Halaman kursi membaca kursi ditahan/terjual dari Supabase dan memperbarui tampilan secara berkala.
 - Data penumpang dan pembayaran disimpan di database; data identitas penumpang tidak disimpan ke localStorage.
 - Panel admin memiliki daftar penumpang dan laporan transaksi; pendapatan dihitung hanya dari pembayaran berstatus lunas (500 transaksi terbaru).
-- Pembayaran masih berstatus menunggu. Payment gateway/webhook resmi, pengesahan pembayaran, QR validasi tiket, dan laporan pendapatan belum selesai.
+- Agen hanya dapat melihat transaksi miliknya; perubahan master data dan pembayaran dibatasi untuk admin.
+- Pembayaran masih berstatus menunggu. Payment gateway/webhook resmi, pengesahan pembayaran, dan QR validasi tiket belum selesai.
 
 **Penting:** kode pemesanan yang dihasilkan saat ini adalah bukti booking sementara, bukan tiket sah untuk naik bus. Kursi tertahan maksimal 15 menit sampai pembayaran diverifikasi. Jangan menandai pembayaran lunas secara manual melalui browser.
 
