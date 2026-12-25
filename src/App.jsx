@@ -24,7 +24,7 @@ function LoginRoute({ staffOnly = false }) {
     if (!staffOnly && session && profile && profile.role !== 'customer') {
       signOut().then(() => navigate('/staff-login', { replace: true }));
     }
-  }, [staffOnly, session, profile, signOut, navigate]);
+  }, [staffOnly, session?.user?.id, profile?.role]);
   if (loading) return <main className="center">Memuat akun…</main>;
   if (session && profile?.role === 'customer' && !staffOnly) return <Navigate to="/" replace />;
   if (session && profile && profile.role !== 'customer' && !staffOnly) return <main className="center">Akun petugas menggunakan halaman login khusus. Mengalihkan…</main>;
