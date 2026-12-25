@@ -115,7 +115,7 @@ export function TicketPage() {
   const nav = useNavigate();
   const [remote, setRemote] = useState(null), [loading, setLoading] = useState(false), [error, setError] = useState('');
   useEffect(() => {
-    if (draft.booking || !draft.bookingId || !supabase) return;
+    if (!draft.bookingId || !supabase) return;
     let active = true;
     setLoading(true);
     supabase.from('bookings')
@@ -125,7 +125,7 @@ export function TicketPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [draft.booking, draft.bookingId]);
-  const booking = draft.booking || remote;
+  const booking = remote || draft.booking;
   if (loading && !booking) return <PageTitle eyebrow="REFERENSI BOOKING" title="Memuat booking" description="Mengambil data pesanan dari database." />;
   if (!booking) return <><PageTitle eyebrow="REFERENSI BOOKING" title="Belum ada pesanan" description="Selesaikan alur pemesanan untuk membuat booking." /><Link className="primary-button inline" to="/cari">Cari perjalanan</Link></>;
 
@@ -137,7 +137,8 @@ export function TicketPage() {
   const code = booking.code || booking.booking_code;
   const total = Number(booking.total_amount ?? ((draft.fare || 0) * passengers.length));
   const paid = booking.payment_status === 'paid' || payment?.status === 'paid';
-  const waNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || '85227760289').replace(/[^0-9]/g, '');
+  const rawWaNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || '85227760289').replace(/[^0-9]/g, '');
+  const waNumber = rawWaNumber.startsWith('62') ? rawWaNumber : rawWaNumber.startsWith('0') ? '62' + rawWaNumber.slice(1) : '62' + rawWaNumber;
   const message = [
     'Halo Admin DAMRI, saya ingin konfirmasi pemesanan tiket.',
     'Kode booking: ' + code,
