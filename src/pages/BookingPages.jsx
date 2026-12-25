@@ -179,3 +179,18 @@ export function TicketPage() {
     <Notice tone={paid ? 'info' : 'warning'}>{paid ? 'Pembayaran telah disetujui admin. Tunjukkan detail booking ini kepada petugas saat keberangkatan.' : 'Ini masih referensi booking, bukan tiket naik bus. Jangan menganggap pembayaran lunas sebelum admin mengubah status menjadi paid.'}</Notice>
   </>;
 }
+
+export function AgentPage() {
+  const { draft, update } = useBooking();
+  const [search, setSearch] = useState({ ...draft.search });
+  const nav = useNavigate();
+  function go(event) {
+    event.preventDefault();
+    update({ search, seats: [], passengers: [], booking: null, bookingId: null, channel: 'agent' });
+    nav('/bus');
+  }
+  return <>
+    <PageTitle eyebrow="PORTAL AGEN" title="Penjualan tiket agen" description="Cari perjalanan berdasarkan rute dan tanggal. Rute, bus, dan tarif bersumber dari data admin yang sama." />
+    <SearchFields value={search} onChange={setSearch} submit={go} label="Cari untuk penumpang" />
+  </>;
+}
