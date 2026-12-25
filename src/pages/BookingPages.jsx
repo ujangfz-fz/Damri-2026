@@ -152,7 +152,7 @@ export function TicketPage() {
     'Mohon informasi instruksi pembayaran resmi. Terima kasih.'
   ].join('\\n');
   const whatsappUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message);
-  const status = paid ? 'LUNAS · TIKET BERLAKU' : booking.status === 'expired' ? 'KEDALUWARSA' : booking.status === 'cancelled' ? 'DIBATALKAN' : 'MENUNGGU KONFIRMASI';
+  const status = paid ? 'PEMBAYARAN LUNAS' : booking.status === 'expired' ? 'KEDALUWARSA' : booking.status === 'cancelled' ? 'DIBATALKAN' : 'MENUNGGU KONFIRMASI';
 
   return <>
     <PageTitle eyebrow="REFERENSI BOOKING" title="Ringkasan pesanan" description="Gunakan kode booking ini saat berbicara dengan petugas DAMRI melalui WhatsApp." />
@@ -176,7 +176,7 @@ export function TicketPage() {
       <button className="secondary-button" onClick={() => window.print()}>Cetak / Simpan PDF</button>
       <button className="primary-button" onClick={() => { reset(); nav('/cari'); }}>Pesan perjalanan lain</button>
     </div>
-    <Notice tone={paid ? 'info' : 'warning'}>{paid ? 'Pembayaran telah disetujui admin. Tunjukkan detail booking ini kepada petugas saat keberangkatan.' : 'Ini masih referensi booking, bukan tiket naik bus. Jangan menganggap pembayaran lunas sebelum admin mengubah status menjadi paid.'}</Notice>
+    <Notice tone={paid ? 'info' : 'warning'}>{paid ? 'Pembayaran telah disetujui admin. Gunakan kode booking ini saat pemeriksaan keberangkatan.' : 'Ini masih referensi booking, bukan tiket naik bus. Jangan menganggap pembayaran lunas sebelum admin mengubah status menjadi paid.'}</Notice>
   </>;
 }
 
