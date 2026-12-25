@@ -83,5 +83,7 @@ as $function$
   select private.admin_review_payment(p_payment_id, p_paid, p_note);
 $function$;
 
+revoke all on function private.admin_review_payment(uuid, boolean, text) from public, anon;
+grant execute on function private.admin_review_payment(uuid, boolean, text) to authenticated;
 revoke all on function public.admin_review_payment(uuid, boolean, text) from public, anon;
 grant execute on function public.admin_review_payment(uuid, boolean, text) to authenticated;
