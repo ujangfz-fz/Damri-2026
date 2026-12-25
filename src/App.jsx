@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { supabaseConfigured } from './lib/supabase';
 import Login from './pages/Login.jsx';
@@ -17,11 +18,16 @@ function Protected({ children, roles }) {
   return children;
 }
 function LoginRoute({ staffOnly = false }) {
-  const { session, loading, profile } = useAuth();
+  const { session, loading, profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!staffOnly && session && profile && profile.role !== 'customer') {
+      signOut().then(() => navigate('/staff-login', { replace: true }));
+    }
+  }, [staffOnly, session, profile, signOut, navigate]);
   if (loading) return <main className="center">Memuat akun…</main>;
-  if (session && profile?.role === 'admin') return <Navigate to="/admin" replace />;
-  if (session && profile?.role === 'agent') return <Navigate to="/agen" replace />;
   if (session && profile?.role === 'customer' && !staffOnly) return <Navigate to="/" replace />;
+  if (session && profile && profile.role !== 'customer' && !staffOnly) return <main className="center">Akun petugas menggunakan halaman login khusus. Mengalihkan…</main>;
   return <Login staffOnly={staffOnly} />;
 }
 function AppInner() {
