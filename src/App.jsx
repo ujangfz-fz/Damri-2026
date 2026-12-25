@@ -22,7 +22,7 @@ function LoginRoute({ staffOnly = false }) {
   const navigate = useNavigate();
   useEffect(() => {
     if (!staffOnly && session && profile && profile.role !== 'customer') {
-      signOut().then(() => navigate('/staff-login', { replace: true }));
+      signOut().catch(error => console.error('Gagal mengakhiri sesi petugas:', error)).finally(() => navigate('/staff-login', { replace: true }));
     }
   }, [staffOnly, session?.user?.id, profile?.role]);
   if (loading) return <main className="center">Memuat akun…</main>;
