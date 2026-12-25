@@ -44,52 +44,153 @@ export function SeatsPage(){
  <button className="primary-button full" onClick={proceed}>Lanjut data penumpang</button>
  <Notice tone="info">Status kursi diperbarui berkala. Kursi baru benar-benar terkunci setelah transaksi dibuat; sistem akan menolak kursi yang lebih dulu dipesan pengguna lain.</Notice></aside></div></>}
 export function PassengerPage(){const {draft,update}=useBooking();const nav=useNavigate();const [forms,setForms]=useState(draft.passengers?.length?draft.passengers:draft.seats.map(seat=>({seat,name:'',identity:'',phone:'',email:''})));useEffect(()=>{if(!draft.bus||draft.seats.length!==Number(draft.search.passengers))nav('/kursi',{replace:true});},[]);function change(i,key,value){setForms(old=>old.map((x,j)=>i===j?{...x,[key]:value}:x));}function submit(e){e.preventDefault();update({passengers:forms,paymentMethod:'',booking:null});nav('/pembayaran');}return <><PageTitle eyebrow="DATA PENUMPANG" title="Lengkapi data penumpang" description="Isi data sesuai identitas untuk setiap kursi yang dipilih."/><form className="form-stack" onSubmit={submit}>{forms.map((p,i)=><section className="passenger-card" key={p.seat}><div className="card-heading"><h3>Penumpang {i+1}</h3><span className="class-pill">Kursi {p.seat}</span></div><div className="form-grid"><label>Nama lengkap<input required value={p.name} onChange={e=>change(i,'name',e.target.value)} placeholder="Nama sesuai identitas"/></label><label>NIK / Identitas<input value={p.identity} onChange={e=>change(i,'identity',e.target.value)} placeholder="Nomor identitas"/></label><label>Nomor HP<input required value={p.phone} onChange={e=>change(i,'phone',e.target.value)} placeholder="08xxxxxxxxxx"/></label><label>Email<input type="email" required value={p.email} onChange={e=>change(i,'email',e.target.value)} placeholder="nama@email.com"/></label></div></section>)}<div className="checkout-bar"><div><span>Total sementara</span><strong>{money((draft.fare||0)*forms.length)}</strong></div><button className="primary-button" type="submit">Lanjut pembayaran <ArrowRight size={17}/></button></div></form></>}
-export function PaymentPage(){
- const {draft,update}=useBooking();const nav=useNavigate();const [method,setMethod]=useState(draft.paymentMethod||''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- useEffect(()=>{if(!draft.bus||!draft.passengers?.length)nav('/penumpang',{replace:true});},[]);
- const methods=['Transfer Bank','QRIS','E-Wallet','Virtual Account',...(draft.channel==='agent'?['Bayar di loket agen']:[])];
- async function confirm(){
-  if(!method){setError('Pilih metode pembayaran terlebih dahulu.');return;}
-  if(!supabase||!draft.schedule?.id){setError('Jadwal tidak terhubung ke database. Pemesanan demo tidak dapat diterbitkan sebagai tiket.');return;}
-  if(busy)return;setBusy(true);setError('');
-  try{
-   const p_passengers=draft.passengers.map(p=>({seat:p.seat,name:p.name,identity:p.identity,phone:p.phone,email:p.email}));
-   const{data,error:rpcError}=await supabase.rpc('create_booking',{p_schedule_id:draft.schedule.id,p_passengers,p_payment_method:method,p_sales_channel:draft.channel||'web'});
-   if(rpcError)throw rpcError;
-   update({paymentMethod:method,bookingId:data.id,booking:{...data,code:data.booking_code,status:'Menunggu pembayaran',createdAt:new Date().toISOString(),demo:false}});
-   nav('/tiket');
-  }catch(e){setError(e.message||'Pemesanan gagal. Periksa kursi dan coba kembali.');}
-  finally{setBusy(false);}
- }
- return <><PageTitle eyebrow="PEMBAYARAN" title="Pilih metode pembayaran" description="Tinjau ringkasan dan buat pesanan. Pembayaran akan tetap berstatus menunggu sampai diverifikasi."/>
- <div className="payment-grid"><section className="payment-card"><h3>Metode pembayaran</h3>{methods.map(x=><button type="button" key={x} className={'method-option '+(method===x?'active':'')} onClick={()=>setMethod(x)}><span className="method-icon"><CreditCard size={20}/></span>{x}<span className="method-check">{method===x?'✓':''}</span></button>)}</section>
- <aside className="payment-card"><h3>Ringkasan pesanan</h3><div className="summary-line"><span>Rute</span><strong>{draft.search.origin} → {draft.search.destination}</strong></div><div className="summary-line"><span>Tanggal</span><strong>{dateText(draft.search.date)}</strong></div><div className="summary-line"><span>Bus</span><strong>{draft.bus?.name}</strong></div><div className="summary-line"><span>Kursi</span><strong>{draft.seats.join(', ')}</strong></div><div className="summary-line"><span>Penumpang</span><strong>{draft.passengers.length}</strong></div><div className="total-line"><span>Total</span><strong>{money((draft.fare||0)*draft.passengers.length)}</strong></div>
- {error&&<Notice tone="error">{error}</Notice>}
- <button type="button" className="primary-button full" disabled={busy} onClick={confirm}>{busy?'Menyimpan pesanan…':'Buat pesanan & kunci kursi'}</button>
- <Notice tone="warning">Pesanan menahan kursi selama 15 menit. Ini belum merupakan bukti pembayaran atau tiket perjalanan yang sah.</Notice></aside></div></>}
-export function TicketPage(){
- const {draft,reset}=useBooking();const nav=useNavigate();const [remote,setRemote]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
- useEffect(()=>{if(draft.booking||!draft.bookingId||!supabase)return;let active=true;setLoading(true);
-  supabase.from('bookings').select('*,passengers(*),payments(*)').eq('id',draft.bookingId).maybeSingle()
-   .then(({data,error})=>{if(!active)return;if(error)setError(error.message);else setRemote(data);})
-   .finally(()=>{if(active)setLoading(false);});
-  return()=>{active=false};
- },[draft.booking,draft.bookingId]);
- const booking=draft.booking||remote;
- if(loading&&!booking)return <><PageTitle eyebrow="E-TIKET" title="Memuat booking" description="Mengambil data booking dari database."/></>;
- if(!booking)return <><PageTitle eyebrow="E-TIKET" title="Belum ada tiket" description="Selesaikan alur pemesanan untuk membuat booking."/><Link className="primary-button inline" to="/cari">Cari perjalanan</Link></>;
- const passengers=draft.passengers?.length?draft.passengers:(remote?.passengers||[]);
- const paymentMethod=draft.paymentMethod||remote?.payments?.[0]?.provider||'—';
- const code=booking.code||booking.booking_code;
- const status=booking.status==='pending'?'Menunggu pembayaran':booking.status==='confirmed'?'Terkonfirmasi':booking.status==='expired'?'Kedaluwarsa':booking.status==='cancelled'?'Dibatalkan':booking.status;
- const total=Number(booking.total_amount??((draft.fare||0)*passengers.length));
- return <><PageTitle eyebrow="REFERENSI BOOKING" title="Ringkasan perjalanan" description="Kode ini adalah referensi pemesanan, bukan tiket naik bus sebelum pembayaran diverifikasi."/>
- {error&&<Notice tone="warning">Data booking belum dapat dimuat ulang: {error}</Notice>}
- <div className="ticket-paper"><div className="ticket-top"><div className="brand-mark"><span className="brand-icon"><BusFront/></span><span>DAMRI<small>BOOKING</small></span></div><span className="status-pill">{status}</span></div>
- <div className="ticket-code"><span>KODE BOOKING</span><strong>{code}</strong></div>
- <div className="ticket-route"><div><small>ASAL</small><strong>{draft.search.origin}</strong></div><ArrowRight/><div><small>TUJUAN</small><strong>{draft.search.destination}</strong></div></div>
- <div className="ticket-details"><div><small>Tanggal</small><strong>{dateText(draft.search.date)}</strong></div><div><small>Bus</small><strong>{draft.bus?.name||'—'}</strong></div><div><small>Jam</small><strong>{draft.schedule?.departure_at?new Date(draft.schedule.departure_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'—'}</strong></div><div><small>Kursi</small><strong>{passengers.map(p=>p.seat_number||p.seat).join(', ')||draft.seats.join(', ')}</strong></div><div><small>Penumpang</small><strong>{passengers.map(p=>p.name||p.full_name).join(', ')||'—'}</strong></div><div><small>Metode</small><strong>{paymentMethod}</strong></div></div>
- <div className="ticket-bottom"><strong>{money(total)}</strong><span>{booking.expires_at?'Batas penahanan kursi: '+new Date(booking.expires_at).toLocaleString('id-ID'):'Status pesanan mengikuti verifikasi pembayaran.'}</span></div></div>
- <div className="ticket-actions"><button className="secondary-button" onClick={()=>window.print()}>Cetak / Simpan PDF</button><button className="primary-button" onClick={()=>{reset();nav('/cari');}}>Pesan perjalanan lain</button></div>
- <Notice tone="warning">Booking ini belum berlaku sebagai tiket perjalanan. Tiket sah hanya diterbitkan setelah pembayaran diverifikasi melalui kanal resmi.</Notice></>}
-export function AgentPage(){const {draft,update}=useBooking();const [search,setSearch]=useState({...draft.search});const nav=useNavigate();function go(e){e.preventDefault();update({search,seats:[],passengers:[],booking:null,bookingId:null,channel:'agent'});nav('/bus');}return <><PageTitle eyebrow="PORTAL AGEN" title="Penjualan tiket agen" description="Cari perjalanan berdasarkan rute dan tanggal. Rute, bus, dan tarif bersumber dari data admin yang sama."/><SearchFields value={search} onChange={setSearch} submit={go} label="Cari untuk penumpang"/></>}
+export function PaymentPage() {
+  const { draft, update } = useBooking();
+  const nav = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { if (!draft.bus || !draft.passengers?.length) nav('/penumpang', { replace: true }); }, []);
+
+  async function confirm() {
+    if (!supabase || !draft.schedule?.id) {
+      setError('Jadwal belum terhubung ke database. Pesanan demo tidak dapat diterbitkan sebagai tiket.');
+      return;
+    }
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      const p_passengers = draft.passengers.map(p => ({
+        seat: p.seat, name: p.name, identity: p.identity, phone: p.phone, email: p.email
+      }));
+      const { data, error: rpcError } = await supabase.rpc('create_booking', {
+        p_schedule_id: draft.schedule.id,
+        p_passengers,
+        p_payment_method: 'WhatsApp Manual',
+        p_sales_channel: draft.channel || 'web'
+      });
+      if (rpcError) throw rpcError;
+      update({
+        paymentMethod: 'Konfirmasi manual via WhatsApp',
+        bookingId: data.id,
+        booking: { ...data, code: data.booking_code, status: 'pending', createdAt: new Date().toISOString(), demo: false }
+      });
+      nav('/tiket');
+    } catch (e) {
+      setError(e.message || 'Pembuatan pesanan gagal. Periksa kembali kursi dan jadwal.');
+    } finally { setBusy(false); }
+  }
+
+  return <>
+    <PageTitle eyebrow="KONFIRMASI PESANAN" title="Lanjutkan melalui WhatsApp" description="Buat booking terlebih dahulu, lalu hubungi petugas DAMRI untuk instruksi pembayaran dan konfirmasi manual." />
+    <div className="payment-grid">
+      <section className="payment-card">
+        <h3>Alur pembayaran</h3>
+        <ol className="payment-steps">
+          <li><b>Buat pesanan</b><span>Kursi ditahan maksimal 15 menit setelah booking dibuat.</span></li>
+          <li><b>Buka WhatsApp resmi DAMRI</b><span>Pesan otomatis berisi kode booking, rute, kursi, dan jumlah pembayaran.</span></li>
+          <li><b>Ikuti instruksi petugas</b><span>Petugas akan memberi arahan pembayaran dan meminta bukti transfer melalui percakapan.</span></li>
+          <li><b>Tunggu verifikasi admin</b><span>Status lunas dan tiket berlaku hanya setelah admin memeriksa pembayaran.</span></li>
+        </ol>
+        <div className="notice-box warning">Jangan transfer ke rekening yang tidak dikonfirmasi petugas melalui kanal resmi. Membuka WhatsApp tidak berarti pembayaran telah diterima.</div>
+      </section>
+      <aside className="payment-card">
+        <h3>Ringkasan pesanan</h3>
+        <div className="summary-line"><span>Rute</span><strong>{draft.search.origin} → {draft.search.destination}</strong></div>
+        <div className="summary-line"><span>Tanggal</span><strong>{dateText(draft.search.date)}</strong></div>
+        <div className="summary-line"><span>Bus</span><strong>{draft.bus?.name}</strong></div>
+        <div className="summary-line"><span>Kursi</span><strong>{draft.seats.join(', ')}</strong></div>
+        <div className="summary-line"><span>Penumpang</span><strong>{draft.passengers.length}</strong></div>
+        <div className="summary-line"><span>Metode</span><strong>WhatsApp · Konfirmasi manual</strong></div>
+        <div className="total-line"><span>Total</span><strong>{money((draft.fare || 0) * draft.passengers.length)}</strong></div>
+        {error && <Notice tone="error">{error}</Notice>}
+        <button type="button" className="primary-button full" disabled={busy} onClick={confirm}>{busy ? 'Membuat pesanan…' : 'Buat pesanan & tahan kursi'}</button>
+        <Notice tone="warning">Pesanan belum dibayar dan belum menjadi tiket sah. Penahanan kursi berakhir dalam 15 menit kecuali diverifikasi dan dikonfirmasi admin.</Notice>
+      </aside>
+    </div>
+  </>;
+}
+
+export function TicketPage() {
+  const { draft, reset } = useBooking();
+  const nav = useNavigate();
+  const [remote, setRemote] = useState(null), [loading, setLoading] = useState(false), [error, setError] = useState('');
+  useEffect(() => {
+    if (!draft.bookingId || !supabase) return;
+    let active = true;
+    setLoading(true);
+    supabase.from('bookings')
+      .select('*,passengers(*),payments(*),schedules(departure_at,routes(origin,destination),buses(name,code))')
+      .eq('id', draft.bookingId).maybeSingle()
+      .then(({ data, error }) => { if (!active) return; if (error) setError(error.message); else setRemote(data); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [draft.booking, draft.bookingId]);
+  const booking = remote || draft.booking;
+  if (loading && !booking) return <PageTitle eyebrow="REFERENSI BOOKING" title="Memuat booking" description="Mengambil data pesanan dari database." />;
+  if (!booking) return <><PageTitle eyebrow="REFERENSI BOOKING" title="Belum ada pesanan" description="Selesaikan alur pemesanan untuk membuat booking." /><Link className="primary-button inline" to="/cari">Cari perjalanan</Link></>;
+
+  const passengers = draft.passengers?.length ? draft.passengers : (remote?.passengers || []);
+  const payment = remote?.payments?.[0];
+  const schedule = draft.schedule || remote?.schedules;
+  const route = draft.route || schedule?.routes;
+  const bus = draft.bus || schedule?.buses;
+  const code = booking.code || booking.booking_code;
+  const total = Number(booking.total_amount ?? ((draft.fare || 0) * passengers.length));
+  const paid = booking.payment_status === 'paid' || payment?.status === 'paid';
+  const rawWaNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || '85227760289').replace(/[^0-9]/g, '');
+  const waNumber = rawWaNumber.startsWith('62') ? rawWaNumber : rawWaNumber.startsWith('0') ? '62' + rawWaNumber.slice(1) : '62' + rawWaNumber;
+  const message = [
+    'Halo Admin DAMRI, saya ingin konfirmasi pemesanan tiket.',
+    'Kode booking: ' + code,
+    'Nama pemesan: ' + (passengers[0]?.name || passengers[0]?.full_name || '—'),
+    'Rute: ' + (route?.origin || draft.search.origin || '—') + ' → ' + (route?.destination || draft.search.destination || '—'),
+    'Keberangkatan: ' + (schedule?.departure_at ? new Date(schedule.departure_at).toLocaleString('id-ID') : dateText(draft.search.date)),
+    'Bus: ' + (bus?.name || '—'),
+    'Kursi: ' + (passengers.map(p => p.seat || p.seat_number).join(', ') || draft.seats.join(', ')),
+    'Jumlah penumpang: ' + passengers.length,
+    'Total: ' + money(total),
+    'Mohon informasi instruksi pembayaran resmi. Terima kasih.'
+  ].join('\\n');
+  const whatsappUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message);
+  const status = paid ? 'PEMBAYARAN LUNAS' : booking.status === 'expired' ? 'KEDALUWARSA' : booking.status === 'cancelled' ? 'DIBATALKAN' : 'MENUNGGU KONFIRMASI';
+
+  return <>
+    <PageTitle eyebrow="REFERENSI BOOKING" title="Ringkasan pesanan" description="Gunakan kode booking ini saat berbicara dengan petugas DAMRI melalui WhatsApp." />
+    {error && <Notice tone="warning">Data booking belum dapat dimuat ulang: {error}</Notice>}
+    <div className="ticket-paper">
+      <div className="ticket-top"><div className="brand-mark"><span className="brand-icon"><BusFront /></span><span>DAMRI<small>BOOKING</small></span></div><span className="status-pill">{status}</span></div>
+      <div className="ticket-code"><span>KODE BOOKING</span><strong>{code}</strong></div>
+      <div className="ticket-route"><div><small>ASAL</small><strong>{route?.origin || draft.search.origin || '—'}</strong></div><ArrowRight /><div><small>TUJUAN</small><strong>{route?.destination || draft.search.destination || '—'}</strong></div></div>
+      <div className="ticket-details">
+        <div><small>Tanggal</small><strong>{schedule?.departure_at ? new Date(schedule.departure_at).toLocaleDateString('id-ID') : dateText(draft.search.date)}</strong></div>
+        <div><small>Bus</small><strong>{bus?.name || '—'}</strong></div>
+        <div><small>Jam</small><strong>{schedule?.departure_at ? new Date(schedule.departure_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) : '—'}</strong></div>
+        <div><small>Kursi</small><strong>{passengers.map(p => p.seat_number || p.seat).join(', ') || draft.seats.join(', ')}</strong></div>
+        <div><small>Penumpang</small><strong>{passengers.map(p => p.name || p.full_name).join(', ') || '—'}</strong></div>
+        <div><small>Pembayaran</small><strong>{paid ? 'Terverifikasi admin' : 'WhatsApp · Manual'}</strong></div>
+      </div>
+      <div className="ticket-bottom"><strong>{money(total)}</strong><span>{paid ? 'Pembayaran telah diverifikasi. Ikuti ketentuan pemeriksaan tiket.' : booking.expires_at ? 'Batas penahanan kursi: ' + new Date(booking.expires_at).toLocaleString('id-ID') : 'Menunggu konfirmasi petugas.'}</span></div>
+    </div>
+    <div className="ticket-actions">
+      {!paid && booking.status !== 'expired' && booking.status !== 'cancelled' && <a className="primary-button" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Lanjutkan konfirmasi via WhatsApp</a>}
+      <button className="secondary-button" onClick={() => window.print()}>Cetak / Simpan PDF</button>
+      <button className="primary-button" onClick={() => { reset(); nav('/cari'); }}>Pesan perjalanan lain</button>
+    </div>
+    <Notice tone={paid ? 'info' : 'warning'}>{paid ? 'Pembayaran telah disetujui admin. Gunakan kode booking ini saat pemeriksaan keberangkatan.' : 'Ini masih referensi booking, bukan tiket naik bus. Jangan menganggap pembayaran lunas sebelum admin mengubah status menjadi paid.'}</Notice>
+  </>;
+}
+
+export function AgentPage() {
+  const { draft, update } = useBooking();
+  const [search, setSearch] = useState({ ...draft.search });
+  const nav = useNavigate();
+  function go(event) {
+    event.preventDefault();
+    update({ search, seats: [], passengers: [], booking: null, bookingId: null, channel: 'agent' });
+    nav('/bus');
+  }
+  return <>
+    <PageTitle eyebrow="PORTAL AGEN" title="Penjualan tiket agen" description="Cari perjalanan berdasarkan rute dan tanggal. Rute, bus, dan tarif bersumber dari data admin yang sama." />
+    <SearchFields value={search} onChange={setSearch} submit={go} label="Cari untuk penumpang" />
+  </>;
+}
