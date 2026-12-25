@@ -52,7 +52,7 @@ export function AuthProvider({ children }) {
       throw new Error('Akun ini tidak terdaftar sebagai admin atau agen aktif. Gunakan login pelanggan jika Anda pelanggan.');
     }
     await loadProfile(data.user.id);
-    return data;
+    return { ...data, staff };
   }
 
   async function signInWithGoogle() {
