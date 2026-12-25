@@ -73,3 +73,26 @@ Build output Vite: `dist`. Konfigurasi SPA fallback Vercel ada di `vercel.json`.
 `feature/booking-transactions`
 
 Branch ini memuat pekerjaan transaksi lanjutan. Perubahan transaksi belum digabungkan ke `main`. Deployment sengaja ditunda sampai pengujian selesai.
+
+
+## Login dan konfirmasi pembayaran (fitur pengembangan)
+
+- Pelanggan masuk melalui Google OAuth. Profil pelanggan dibuat otomatis oleh trigger Supabase; peran pelanggan ditetapkan di database.
+- Admin dan agen masuk melalui halaman khusus `/staff-login` memakai email/password Supabase Auth. Akun petugas harus dibuat terlebih dahulu melalui Supabase Auth, lalu perannya ditetapkan oleh administrator di `public.profiles`. Tidak ada pendaftaran mandiri admin/agen.
+- Login Google hanya untuk pelanggan. Role admin/agen tidak boleh ditentukan dari metadata Google atau input browser.
+- Checkout membuat booking dan penahanan kursi selama 15 menit, lalu pelanggan diarahkan ke halaman ringkasan untuk membuka percakapan WhatsApp.
+- Nomor WhatsApp yang dikonfigurasi: `85227760289`. Aplikasi menormalkan nomor lokal menjadi format internasional Indonesia (`62...`) untuk tautan `wa.me`. Nomor dapat diubah melalui `VITE_WHATSAPP_NUMBER`.
+- Petugas memberi instruksi pembayaran dan menerima bukti transfer melalui percakapan WhatsApp. Admin memeriksa bukti secara manual melalui menu **Pembayaran**.
+- Pembayaran tidak menjadi lunas saat tautan WhatsApp dibuka. Hanya RPC admin `admin_review_payment` yang dapat menandai pembayaran lunas, mengonfirmasi booking, dan mempertahankan kursi. Penolakan membatalkan booking serta melepas kursi.
+
+### Setup Google OAuth (perlu dilakukan di dashboard)
+
+1. Buat OAuth Client ID tipe Web di Google Cloud Console.
+2. Di Supabase Dashboard → Authentication → Providers → Google, aktifkan provider dan masukkan Client ID serta Client Secret dari Google.
+3. Salin callback URL yang ditampilkan Supabase ke daftar Authorized redirect URIs di Google Cloud.
+4. Di Supabase Dashboard → Authentication → URL Configuration, atur Site URL dan tambahkan URL lokal `http://localhost:5173/**` serta URL aplikasi saat nanti dipublikasikan ke Redirect URLs.
+5. Isi environment frontend `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, dan `VITE_WHATSAPP_NUMBER`.
+
+### Migrasi verifikasi pembayaran
+
+File `supabase/migrations/20261225110000_manual_whatsapp_payment_review.sql` menambahkan kolom audit verifikasi dan RPC admin. Migrasi ini disiapkan pada branch pengembangan; jalankan pada database pengembangan sebelum mengaktifkan tombol verifikasi admin. Jangan jalankan ke database utama sebelum peninjauan dan persetujuan rilis.
