@@ -1,17 +1,57 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
-export default function Login(){
- const {session,signIn,signUp}=useAuth(),navigate=useNavigate();
- const [mode,setMode]=useState('login'),[name,setName]=useState(''),[phone,setPhone]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[success,setSuccess]=useState('');
- if(session)return <Navigate to="/" replace/>;
- async function submit(e){e.preventDefault();setError('');setSuccess('');setBusy(true);try{if(mode==='login'){await signIn(email.trim(),password);navigate('/',{replace:true});}else{const result=await signUp({name:name.trim(),phone:phone.trim(),email:email.trim(),password});if(result.data.session)navigate('/',{replace:true});else setSuccess('Pendaftaran berhasil. Periksa email untuk verifikasi sebelum masuk.');}}catch(err){setError(err.message||'Proses gagal. Periksa kembali data Anda.');}finally{setBusy(false);}}
- return <main className="login-wrap"><form className="login-card" onSubmit={submit}><div className="brand large">DAMRI<span>2026</span></div><p className="eyebrow">PORTAL AKSES</p><h1>{mode==='login'?'Masuk ke akun':'Buat akun baru'}</h1><p className="muted">{mode==='login'?'Gunakan email dan password yang terdaftar.':'Daftar sebagai pelanggan untuk memulai pemesanan.'}</p>
- {mode==='register'&&<><label>Nama lengkap<input required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Nama sesuai identitas"/></label><label>Nomor HP<input value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" placeholder="08xxxxxxxxxx"/></label></>}
- <label>Email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com"/></label>
- <label>Password<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} required minLength="6" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 6 karakter"/></label>
- {error&&<div className="error" role="alert">{error}</div>}{success&&<div className="admin-alert success" role="status">{success}</div>}
- <button className="primary" disabled={busy}>{busy?'Memproses…':mode==='login'?'Masuk':'Daftar akun'}</button>
- <button type="button" className="auth-switch" onClick={()=>{setMode(mode==='login'?'register':'login');setError('');setSuccess('');}}>{mode==='login'?'Belum punya akun? Daftar sekarang':'Sudah punya akun? Masuk'}</button>
- <p className="footnote">Akses admin dan agen ditentukan oleh peran akun di database. Pendaftaran mandiri hanya membuat akun pelanggan.</p></form></main>;
+
+export default function Login({ staffOnly = false }) {
+  const { session, profile, signInStaff, signInWithGoogle } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  if (session) {
+    if (staffOnly && ['admin', 'agent'].includes(profile?.role)) {
+      return <Navigate to={profile.role === 'admin' ? '/admin' : '/agen'} replace />;
+    }
+    if (!staffOnly && profile?.role === 'customer') return <Navigate to="/" replace />;
+  }
+
+  async function googleLogin() {
+    setBusy(true); setError('');
+    try { await signInWithGoogle(); }
+    catch (err) { setError(err.message || 'Login Google gagal.'); setBusy(false); }
+  }
+
+  async function staffLogin(event) {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      await signInStaff(email.trim(), password);
+      const destination = window.location.pathname === '/staff-login' ? '/admin' : '/admin';
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setError(err.message || 'Email atau password tidak valid.');
+      setBusy(false);
+    }
+  }
+
+  return <main className="login-wrap">
+    <section className="login-card">
+      <div className="brand large">DAMRI<span>2026</span></div>
+      <p className="eyebrow">PORTAL {staffOnly ? 'ADMIN & AGEN' : 'PELANGGAN'}</p>
+      <h1>{staffOnly ? 'Login petugas' : 'Masuk dan pesan tiket'}</h1>
+      <p className="muted">{staffOnly ? 'Gunakan akun email dan password khusus yang telah didaftarkan administrator.' : 'Masuk dengan akun Google untuk mencari jadwal dan memesan tiket DAMRI.'}</p>
+      {staffOnly ? <form onSubmit={staffLogin}>
+        <label>Email petugas<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@damri.id"/></label>
+        <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password akun petugas"/></label>
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="primary" disabled={busy}>{busy ? 'Memeriksa akun…' : 'Masuk sebagai petugas'}</button>
+      </form> : <>
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="primary google-login" type="button" disabled={busy} onClick={googleLogin}>{busy ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google'}</button>
+      </>}
+      <p className="footnote">{staffOnly ? 'Akun admin dan agen dibuat terlebih dahulu melalui Supabase Auth, lalu diberi peran oleh admin. Tidak ada pendaftaran petugas mandiri.' : 'Akun pelanggan dibuat otomatis saat pertama kali masuk dengan Google. Hak admin dan agen tidak dapat dipilih melalui halaman ini.'}</p>
+      <div className="login-switch">{staffOnly ? <Link to="/login">Login pelanggan</Link> : <Link to="/staff-login">Login khusus admin / agen</Link>}</div>
+    </section>
+  </main>;
 }
