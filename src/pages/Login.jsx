@@ -26,9 +26,8 @@ export default function Login({ staffOnly = false }) {
   async function staffLogin(event) {
     event.preventDefault(); setBusy(true); setError('');
     try {
-      await signInStaff(email.trim(), password);
-      const destination = window.location.pathname === '/staff-login' ? '/admin' : '/admin';
-      navigate(destination, { replace: true });
+      const result = await signInStaff(email.trim(), password);
+      navigate(result.staff.role === 'admin' ? '/admin' : '/agen', { replace: true });
     } catch (err) {
       setError(err.message || 'Email atau password tidak valid.');
       setBusy(false);
