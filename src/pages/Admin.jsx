@@ -52,7 +52,17 @@ export default function Admin() {
   async function addRoute(e){e.preventDefault();await run(async()=>{const{error}=await supabase.from('routes').insert({origin:route.origin.trim(),destination:route.destination.trim(),via:route.via.split(',').map(x=>x.trim()).filter(Boolean)});if(error)throw error;setRoute({origin:'',destination:'',via:''})},'Rute berhasil ditambahkan. Rute ini langsung tersedia untuk penjadwalan dan tarif.')}
   async function addBus(e){e.preventDefault();await run(async()=>{const{error}=await supabase.from('buses').insert({...bus,seat_capacity:Number(bus.seat_capacity),facilities:bus.facilities.split(',').map(x=>x.trim()).filter(Boolean)});if(error)throw error;setBus({code:'',name:'',operator_name:'DAMRI',bus_class:'Ekonomi',seat_capacity:'40',facilities:'AC, Reclining Seat'})},'Armada berhasil ditambahkan.')}
   async function addFare(e){e.preventDefault();await run(async()=>{const{error}=await supabase.from('fares').insert({route_id:fare.route_id,bus_class:fare.bus_class,amount:Number(fare.amount),valid_from:fare.valid_from,valid_until:fare.valid_until||null});if(error)throw error;setFare({...fare,amount:'',valid_until:''})},'Tarif berhasil disimpan dan terhubung ke rute.')}
-  async function addSchedule(e){e.preventDefault();await run(async()=>{const{error}=await supabase.from('schedules').insert({bus_id:schedule.bus_id,route_id:schedule.route_id,departure_at:new Date(schedule.departure_at).toISOString(),arrival_at:schedule.arrival_at?new Date(schedule.arrival_at).toISOString():null});if(error)throw error;setSchedule({bus_id:'',route_id:'',departure_at:'',arrival_at:''})},'Jadwal berhasil dibuat.')}
+  async function addSchedule(e){e.preventDefault();await run(async()=>{
+    const selectedBus=data.buses.find(x=>x.id===schedule.bus_id);
+    if(!selectedBus)throw new Error('Armada tidak ditemukan atau sudah tidak aktif.');
+    const departureDate=schedule.departure_at.slice(0,10);
+    const{data:availableFares,error:fareError}=await supabase.from('fares').select('id,amount,valid_from,valid_until').eq('route_id',schedule.route_id).eq('bus_class',selectedBus.bus_class).eq('active',true);
+    if(fareError)throw fareError;
+    const applicableFare=(availableFares||[]).find(f=>f.valid_from<=departureDate&&(!f.valid_until||f.valid_until>=departureDate));
+    if(!applicableFare)throw new Error('Jadwal tidak dapat dibuat: tarif aktif untuk rute dan kelas '+selectedBus.bus_class+' belum tersedia pada tanggal '+departureDate+'. Tambahkan tarif terlebih dahulu.');
+    const{error}=await supabase.from('schedules').insert({bus_id:schedule.bus_id,route_id:schedule.route_id,departure_at:new Date(schedule.departure_at).toISOString(),arrival_at:schedule.arrival_at?new Date(schedule.arrival_at).toISOString():null});
+    if(error)throw error;setSchedule({bus_id:'',route_id:'',departure_at:'',arrival_at:''})
+  },'Jadwal berhasil dibuat. Armada, rute, dan tarif sudah tervalidasi.')}
   async function toggleActive(table,row){await run(async()=>{const{error}=await supabase.from(table).update({active:!row.active}).eq('id',row.id);if(error)throw error},'Status data berhasil diperbarui.')}
   async function changeRole(row,role){await run(async()=>{const{error}=await supabase.from('profiles').update({role}).eq('id',row.id);if(error)throw error},'Peran pengguna berhasil diperbarui.')}
   async function toggleUser(row){await run(async()=>{const{error}=await supabase.from('profiles').update({active:!row.active}).eq('id',row.id);if(error)throw error},'Status akun berhasil diperbarui.')}
