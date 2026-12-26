@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { supabaseConfigured } from './lib/supabase';
 import Login from './pages/Login.jsx';
@@ -21,8 +21,12 @@ function roleLogin(role) {
 
 function Protected({ children, roles }) {
   const { session, profile, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <main className="center">Memuat akun…</main>;
-  if (!session) return <Navigate to={roles?.length === 1 ? roleLogin(roles[0]) : '/login'} replace />;
+  if (!session) {
+    const loginPath = location.pathname.startsWith('/agen') ? '/agen/login' : roles?.length === 1 ? roleLogin(roles[0]) : '/login';
+    return <Navigate to={loginPath} replace />;
+  }
   if (!profile) return <main className="center">Profil akun belum tersedia. Hubungi administrator.</main>;
   if (!profile.active) return <main className="center">Akun dinonaktifkan. Hubungi administrator.</main>;
   if (roles && !roles.includes(profile.role)) return <Navigate to={roleHome(profile.role)} replace />;
@@ -50,7 +54,6 @@ function AppInner() {
     <Route path="/agen/login" element={<LoginRoute staffRole="agent" />} />
     <Route path="/staff-login" element={<Navigate to="/admin/login" replace />} />
     <Route path="/admin" element={<Protected roles={['admin']}><Admin /></Protected>} />
-    <Route path="/agen" element={<Protected roles={['agent','admin']}><BookingProvider><AgentPage /></BookingProvider></Protected>} />
     <Route path="/" element={<Protected><BookingProvider><CustomerLayout /></BookingProvider></Protected>}>
       <Route index element={<HomePage />} />
       <Route path="cari" element={<SearchPage />} />
@@ -59,6 +62,7 @@ function AppInner() {
       <Route path="penumpang" element={<PassengerPage />} />
       <Route path="pembayaran" element={<PaymentPage />} />
       <Route path="tiket" element={<TicketPage />} />
+      <Route path="agen" element={<Protected roles={['agent','admin']}><AgentPage /></Protected>} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
