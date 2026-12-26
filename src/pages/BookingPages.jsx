@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowLeftRight, BusFront, CalendarDays, Users, MapPin, Wifi, Snowflake, Armchair, Luggage, CheckCircle2, CreditCard, Ticket, Search, Clock3, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useBooking } from '../components/BookingContext.jsx';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
 const dateText=d=>d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'-';
@@ -191,15 +192,77 @@ export function TicketPage() {
 
 export function AgentPage() {
   const { draft, update } = useBooking();
+  const { session, profile } = useAuth();
   const [search, setSearch] = useState({ ...draft.search });
+  const [sales, setSales] = useState([]);
+  const [salesLoading, setSalesLoading] = useState(true);
+  const [salesError, setSalesError] = useState('');
   const nav = useNavigate();
+
+  async function loadSales() {
+    if (!supabase || !session?.user?.id) { setSalesLoading(false); return; }
+    setSalesLoading(true); setSalesError('');
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('id,booking_code,status,payment_status,total_amount,created_at,expires_at,schedules(departure_at,routes(origin,destination),buses(name,code)),passengers(full_name,seat_number)')
+      .eq('agent_id', session.user.id)
+      .eq('sales_channel', 'agent')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) setSalesError(error.message);
+    else setSales(data || []);
+    setSalesLoading(false);
+  }
+
+  useEffect(() => { loadSales(); }, [session?.user?.id]);
+
   function go(event) {
     event.preventDefault();
     update({ search, seats: [], passengers: [], booking: null, bookingId: null, channel: 'agent' });
     nav('/bus');
   }
-  return <>
-    <PageTitle eyebrow="PORTAL AGEN" title="Penjualan tiket agen" description="Cari perjalanan berdasarkan rute dan tanggal. Rute, bus, dan tarif bersumber dari data admin yang sama." />
-    <SearchFields value={search} onChange={setSearch} submit={go} label="Cari untuk penumpang" />
-  </>;
+
+  const paidTotal = sales.filter(x => x.payment_status === 'paid').reduce((sum, x) => sum + Number(x.total_amount || 0), 0);
+  const pendingCount = sales.filter(x => ['pending', 'unpaid'].includes(x.payment_status)).length;
+  const agentName = profile?.full_name || session?.user?.email || 'Petugas agen';
+
+  return <section className="admin-shell agent-shell">
+    <header className="admin-head">
+      <div><span className="eyebrow">PORTAL PENJUALAN</span><h1>Halo, {agentName}</h1><p className="muted">Penjualan tiket terhubung langsung dengan jadwal, armada, rute, dan tarif dari admin.</p></div>
+      <div className="admin-user"><b>{profile?.agent_code || (profile?.role === 'admin' ? 'ADMIN' : 'AGEN')}</b><small>{profile?.role === 'admin' ? 'Akses penjualan admin' : 'Akun agen aktif'}</small></div>
+    </header>
+
+    <section className="admin-banner">
+      <small>LAYANAN PENJUALAN TIKET</small>
+      <h1>Mulai transaksi penumpang</h1>
+      <p>Pilih rute dan jadwal yang tersedia. Tarif serta ketersediaan kursi mengikuti data operasional DAMRI.</p>
+    </section>
+    <div className="stat-grid">
+      <article><small>Total penjualan tercatat</small><strong>{sales.length}</strong></article>
+      <article><small>Nilai transaksi lunas</small><strong>{money(paidTotal)}</strong></article>
+      <article><small>Menunggu konfirmasi</small><strong>{pendingCount}</strong></article>
+    </div>
+
+    <div className="admin-panel">
+      <h2>Jual tiket</h2>
+      <p>Masukkan rute dan tanggal perjalanan untuk mencari jadwal aktif.</p>
+      <SearchFields value={search} onChange={setSearch} submit={go} label="Cari jadwal untuk penumpang" />
+    </div>
+
+    <div className="admin-panel">
+      <div className="admin-head"><div><h2>Riwayat penjualan saya</h2><p className="muted">Menampilkan maksimal 100 transaksi terbaru yang dibuat melalui akun ini.</p></div><button className="outline" type="button" onClick={loadSales} disabled={salesLoading}>{salesLoading ? 'Memuat…' : 'Muat ulang'}</button></div>
+      {salesError && <div className="admin-alert error" role="alert">{salesError}</div>}
+      {salesLoading ? <p className="muted">Memuat riwayat transaksi…</p> : !sales.length ? <div className="notice-box">Belum ada penjualan dari akun ini. Transaksi baru akan muncul setelah booking dibuat.</div> :
+        <div className="table-wrap"><table><thead><tr><th>Tanggal</th><th>Kode booking</th><th>Perjalanan</th><th>Penumpang / Kursi</th><th>Total</th><th>Status</th></tr></thead><tbody>
+          {sales.map(item => <tr key={item.id}>
+            <td>{new Date(item.created_at).toLocaleString('id-ID')}</td>
+            <td><b>{item.booking_code}</b></td>
+            <td>{item.schedules?.routes?.origin || '—'} → {item.schedules?.routes?.destination || '—'}<small>{item.schedules?.buses?.name || 'Bus'} · {item.schedules?.departure_at ? new Date(item.schedules.departure_at).toLocaleString('id-ID') : 'Jadwal tidak tersedia'}</small></td>
+            <td>{(item.passengers || []).map(p => p.full_name + ' (' + p.seat_number + ')').join(', ') || '—'}</td>
+            <td><b>{money(item.total_amount)}</b></td>
+            <td><b>{item.payment_status}</b><small>Booking: {item.status}</small></td>
+          </tr>)}
+        </tbody></table></div>}
+    </div>
+  </section>;
 }
